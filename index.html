@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GIWA DeFi Terminal PRO V3</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <style>
+        :root { --bg: #0d1117; --card: #161b22; --primary: #58a6ff; --danger: #f85149; --success: #238636; --text: #c9d1d9; --border: #30363d; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 1150px; background: var(--card); border-radius: 16px; border: 1px solid var(--border); padding: 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+        
+        /* Dashboard Saldo */
+        .balance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .bal-card { background: #0d1117; padding: 15px; border-radius: 12px; border: 1px solid var(--border); text-align: center; }
+        .bal-card small { color: #8b949e; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+        .bal-card div { font-size: 20px; font-weight: bold; color: var(--primary); margin-top: 5px; }
+
+        .dashboard-grid { display: flex; gap: 20px; justify-content: space-between; flex-wrap: wrap; }
+        .card { flex: 1; min-width: 320px; background: #0d1117; border: 1px solid var(--border); padding: 20px; border-radius: 12px; display: flex; flex-direction: column; }
+        .card h4 { margin: 0 0 15px 0; color: var(--primary); text-align: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        
+        .input-box { margin-bottom: 15px; background: #161b22; padding: 10px; border-radius: 10px; border: 1px solid var(--border); }
+        .input-box label { font-size: 12px; color: #8b949e; display: block; margin-bottom: 5px; }
+        
+        input { width: 100%; background: transparent; border: none; color: white; font-size: 18px; outline: none; box-sizing: border-box; }
+        
+        .btn-row { display: flex; gap: 5px; margin-top: 5px; }
+        button { width: 100%; padding: 12px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { filter: brightness(1.2); }
+        
+        .btn-buy { background: var(--primary); color: #0d1117; }
+        .btn-sell { background: #6e7681; color: white; }
+        .btn-max { width: 60px; background: #30363d; color: var(--text); font-size: 10px; padding: 5px; }
+        .btn-pool { background: var(--success); color: white; }
+        .btn-remove { background: var(--danger); color: white; }
+        
+        #status { margin-top: 25px; text-align: center; font-size: 13px; padding: 12px; border-radius: 8px; background: #0d1117; border: 1px dashed var(--border); color: #8b949e; }
+        hr { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 style="text-align: center; margin-top: 0; color: #fff;">GIWA DeFi Terminal V3</h2>
+    <button id="connectBtn" style="width: auto; display: block; margin: 0 auto 20px auto; background: var(--primary); color: #0d1117;">Hubungkan Metamask</button>
+
+    <div id="mainUI" style="display:none;">
+        <div class="balance-grid">
+            <div class="bal-card"><small>Dompet: GIWA</small><div id="uGiwa">0.00</div></div>
+            <div class="bal-card"><small>Dompet: GLT</small><div id="uGlt">0.00</div></div>
+            <div class="bal-card"><small>Modal Swap: GIWA</small><div id="sGiwa" style="color: #e3b341;">0.00</div></div>
+            <div class="bal-card"><small>Modal Swap: GLT</small><div id="sGlt" style="color: #e3b341;">0.00</div></div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card">
+                <h4>1. Swap Center</h4>
+                
+                <div class="input-box">
+                    <label>Beli GLT (Input GIWA)</label>
+                    <input type="number" id="buyAmt" placeholder="0.0">
+                </div>
+                <button id="buyBtn" class="btn-buy">Buy GLT</button>
+                
+                <hr>
+
+                <div class="input-box">
+                    <label>Jual GLT (Input Jumlah GLT)</label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="number" id="sellAmt" placeholder="0.0">
+                        <button id="maxSell" class="btn-max">MAX</button>
+                    </div>
+                </div>
+                <button id="approveSellBtn" class="btn-sell">Step 1: Approve GLT</button>
+                <button id="sellBtn" class="btn-sell" style="display:none; background: var(--danger);">Step 2: Jual Sekarang</button>
+            </div>
+
+            <div class="card">
+                <h4>2. Liquidity Pool</h4>
+                <div class="input-box"><label>Jumlah GIWA</label><input type="number" id="pGiwa" placeholder="0.0"></div>
+                <div class="input-box"><label>Jumlah GLT</label><input type="number" id="pGlt" placeholder="0.0"></div>
+                <button id="approvePoolBtn" class="btn-pool">Step 1: Approve</button>
+                <button id="supplyBtn" class="btn-pool" style="display:none;">Step 2: Supply</button>
+                <div style="text-align: center; margin-top: 15px; font-size: 12px; color: var(--primary);">Saldo G-LP: <span id="lpBal">0</span></div>
+            </div>
+
+            <div class="card">
+                <h4>3. Tarik Likuiditas</h4>
+                <div class="input-box"><label>Jumlah Token LP</label><input type="number" id="lpInp" placeholder="0.0"></div>
+                <button id="removeBtn" class="btn-remove">Remove Liquidity</button>
+            </div>
+        </div>
+    </div>
+    <div id="status">Silakan hubungkan dompet untuk memulai.</div>
+</div>
+
+<script>
+    // --- KONFIGURASI ALAMAT ---
+    const TOKEN_ADDR = "0xAd0D8c372E72fF3e841cd42EC987ACCceC17de7a";
+    const SWAP_ADDR  = "0xf66A39a54A56E14F3fFb01107C884C326aAeF04e";
+    const POOL_ADDR  = "0x65C170a0E83910531813BC8e9DD5d54690a0EB38";
+
+    const abis = {
+        token: ["function approve(address s, uint256 a) public returns (bool)", "function balanceOf(address o) view returns (uint256)"],
+        swap: ["function swapGiwaForToken() public payable", "function sellTokenForGiwa(uint256 a) public"],
+        pool: ["function addLiquidity(uint256 a) public payable", "function removeLiquidity(uint256 a) public", "function balanceOf(address o) view returns (uint256)"]
+    };
+
+    let signer, provider, swapContract, poolContract, tokenContract;
+
+    async function init() {
+        if (!window.ethereum) return alert("Install Metamask!");
+        provider = new ethers.BrowserProvider(window.ethereum);
+        signer = await provider.getSigner();
+        
+        swapContract = new ethers.Contract(SWAP_ADDR, abis.swap, signer);
+        poolContract = new ethers.Contract(POOL_ADDR, abis.pool, signer);
+        tokenContract = new ethers.Contract(TOKEN_ADDR, abis.token, signer);
+        
+        document.getElementById('mainUI').style.display = 'block';
+        document.getElementById('connectBtn').style.display = 'none';
+        
+        refreshData();
+        setInterval(refreshData, 15000); // Auto refresh tiap 15 detik
+    }
+
+    async function refreshData() {
+        try {
+            const addr = await signer.getAddress();
+            
+            // Saldo User
+            const giwaVal = await provider.getBalance(addr);
+            const gltVal = await tokenContract.balanceOf(addr);
+            document.getElementById('uGiwa').innerText = parseFloat(ethers.formatEther(giwaVal)).toFixed(4);
+            document.getElementById('uGlt').innerText = parseFloat(ethers.formatEther(gltVal)).toFixed(2);
+
+            // Saldo Mesin Swap
+            const sGiwaVal = await provider.getBalance(SWAP_ADDR);
+            const sGltVal = await tokenContract.balanceOf(SWAP_ADDR);
+            document.getElementById('sGiwa').innerText = parseFloat(ethers.formatEther(sGiwaVal)).toFixed(4);
+            document.getElementById('sGlt').innerText = parseFloat(ethers.formatEther(sGltVal)).toFixed(2);
+
+            // Saldo LP
+            const lpVal = await poolContract.balanceOf(addr);
+            document.getElementById('lpBal').innerText = ethers.formatEther(lpVal);
+            
+            document.getElementById('status').innerText = "Status: Terhubung & Sinkron";
+        } catch (e) { console.error(e); }
+    }
+
+    // --- LOGIKA TOMBOL ---
+
+    // MAX SELL
+    document.getElementById('maxSell').onclick = async () => {
+        const bal = await tokenContract.balanceOf(await signer.getAddress());
+        document.getElementById('sellAmt').value = ethers.formatEther(bal);
+    };
+
+    // BUY
+    document.getElementById('buyBtn').onclick = async () => {
+        const amt = document.getElementById('buyAmt').value;
+        if(!amt) return;
+        try {
+            document.getElementById('status').innerText = "Sedang Membeli...";
+            const tx = await swapContract.swapGiwaForToken({ value: ethers.parseEther(amt) });
+            await tx.wait(); refreshData();
+        } catch (e) { alert("Error: Saldo GLT di mesin habis?"); }
+    };
+
+    // SELL STEP 1: APPROVE
+    document.getElementById('approveSellBtn').onclick = async () => {
+        const amt = document.getElementById('sellAmt').value;
+        if(!amt) return alert("Isi jumlah GLT");
+        try {
+            document.getElementById('status').innerText = "Meminta Izin...";
+            const tx = await tokenContract.approve(SWAP_ADDR, ethers.parseEther(amt));
+            await tx.wait();
+            document.getElementById('approveSellBtn').style.display = 'none';
+            document.getElementById('sellBtn').style.display = 'block';
+            document.getElementById('status').innerText = "Izin Berhasil! Lanjut Step 2.";
+        } catch (e) { alert("Approve Gagal"); }
+    };
+
+    // SELL STEP 2: EXECUTE
+    document.getElementById('sellBtn').onclick = async () => {
+        const amt = document.getElementById('sellAmt').value;
+        try {
+            document.getElementById('status').innerText = "Menukarkan GLT ke GIWA...";
+            const tx = await swapContract.sellTokenForGiwa(ethers.parseEther(amt));
+            await tx.wait();
+            document.getElementById('sellBtn').style.display = 'none';
+            document.getElementById('approveSellBtn').style.display = 'block';
+            refreshData();
+            document.getElementById('status').innerText = "Berhasil Jual!";
+        } catch (e) { alert("Gagal: Modal GIWA di mesin kosong!"); }
+    };
+
+    // POOL
+    document.getElementById('approvePoolBtn').onclick = async () => {
+        const tx = await tokenContract.approve(POOL_ADDR, ethers.parseEther(document.getElementById('pGlt').value));
+        await tx.wait();
+        document.getElementById('approvePoolBtn').style.display = 'none';
+        document.getElementById('supplyBtn').style.display = 'block';
+    };
+
+    document.getElementById('supplyBtn').onclick = async () => {
+        const tx = await poolContract.addLiquidity(ethers.parseEther(document.getElementById('pGlt').value), { value: ethers.parseEther(document.getElementById('pGiwa').value) });
+        await tx.wait(); refreshData();
+    };
+
+    document.getElementById('removeBtn').onclick = async () => {
+        const tx = await poolContract.removeLiquidity(ethers.parseEther(document.getElementById('lpInp').value));
+        await tx.wait(); refreshData();
+    };
+
+    document.getElementById('connectBtn').onclick = init;
+</script>
+</body>
+</html>

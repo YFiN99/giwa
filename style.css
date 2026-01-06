@@ -1,0 +1,39 @@
+/* Membuat box menjadi lebar */
+.swap-box.wide {
+    max-width: 1000px; /* Lebar maksimal diperbesar */
+    width: 95%;
+}
+
+/* Mengatur kolom agar berjajar ke samping */
+.horizontal-layout {
+    display: flex;
+    gap: 20px; /* Jarak antar kolom */
+    justify-content: space-between;
+    align-items: stretch;
+    flex-wrap: wrap; /* Agar responsif jika layar kecil */
+}
+
+/* Kotak untuk setiap fitur */
+.feature-card {
+    flex: 1; /* Memberbagi ruang secara merata */
+    min-width: 280px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 15px;
+    border-radius: 15px;
+    border: 1px solid #333;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Reset margin HR karena sudah pakai box */
+hr { display: none; }
+
+/* Judul fitur di dalam card */
+.feature-card h4 {
+    margin-top: 0;
+    color: var(--primary);
+    text-align: center;
+    border-bottom: 1px solid #333;
+    padding-bottom: 10px;
+}
